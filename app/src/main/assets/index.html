@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#29143b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Spin The Bottle Arena</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Projected 3D Character Nameplates & HP Bars -->
+  <div id="world-tags" class="world-tags"></div>
+
+  <!-- Floating Damage / XP Popups -->
+  <div id="damage-popups" class="damage-popups"></div>
+
+  <!-- Aim Crosshair & Hitmarker -->
+  <div id="crosshair" class="crosshair">
+    <div class="ch-dot"></div>
+    <div class="ch-line ch-top"></div>
+    <div class="ch-line ch-bottom"></div>
+    <div class="ch-line ch-left"></div>
+    <div class="ch-line ch-right"></div>
+    <div id="hitmarker" class="hitmarker"></div>
+  </div>
+
+  <!-- Touch Aim Surface (Full screen behind HUD controls) -->
+  <div id="aim-zone" class="aim-zone"></div>
+
+  <!-- HUD Overlay -->
+  <div id="hud" class="hud">
+    <!-- Top Left Utility Icons -->
+    <div class="top-left-bar">
+      <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.4.3.61.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>
+      </button>
+      <button id="btn-sound" class="icon-btn" title="Sound" aria-label="Sound">
+        <svg id="icon-sound-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+      </button>
+      <button id="btn-emote" class="icon-btn" title="Dance Emote" aria-label="Emote">
+        <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-4.5 7.5L5 12l1.4 1.4L8 11.8V16l-2 5h2.2l1.5-3.8 1.5 3.8H13.4l-2-5v-4.2l2.1 1.6L16 11l-2.5-2.5A2 2 0 0 0 12 8h-3a2 2 0 0 0-1.5 1.5zM18.5 7l1.5 1.5-2.5 2.5L16 9.5 18.5 7z"/></svg>
+      </button>
+      <button id="btn-screenshot" class="icon-btn" title="Screenshot" aria-label="Screenshot">
+        <svg viewBox="0 0 24 24"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+      </button>
+      <button id="btn-scoreboard" class="icon-btn" title="Scoreboard" aria-label="Scoreboard">
+        <svg viewBox="0 0 24 24"><path d="M7 10H3v10h4V10zm7-6h-4v16h4V4zm7 9h-4v7h4v-7z"/></svg>
+      </button>
+    </div>
+
+    <!-- Top Center Wooden Banner + EXP Bar -->
+    <div class="top-center-stack">
+      <div class="wood-banner">
+        <div class="wood-nail left"></div>
+        <div class="wood-nail right"></div>
+        <span id="state-text" class="state-text">WAITING</span>
+      </div>
+      <div class="exp-bar-wrap">
+        <div id="exp-fill" class="exp-fill"></div>
+        <span id="exp-text" class="exp-text">Lev 1  0/100 EXP</span>
+      </div>
+    </div>
+
+    <!-- Top Right Kill Feed & Bot Notifications -->
+    <div id="kill-feed" class="kill-feed"></div>
+
+    <!-- Bottom Left: HP Bar + Movement Joystick -->
+    <div class="bottom-left-area">
+      <div class="hp-bar-wrap">
+        <div id="hp-fill" class="hp-fill"></div>
+        <span id="hp-text" class="hp-text">HP 200/200</span>
+      </div>
+      <div id="joystick-zone" class="joystick-zone">
+        <div class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Weapon Slots & Ammo -->
+    <div class="bottom-center-area">
+      <div class="ammo-pill">
+        <span id="weapon-name-badge" class="weapon-name-badge">AR-1</span>
+        <span id="ammo-text" class="ammo-text">30/90</span>
+        <button id="btn-weapon-stats" class="mini-stats-btn" title="Weapon Stats">STATS</button>
+      </div>
+      <div id="weapon-slots" class="weapon-slots"></div>
+    </div>
+
+    <!-- Bottom Right: Action Buttons -->
+    <div class="bottom-right-area">
+      <button id="btn-spin" class="spin-btn">SPIN!</button>
+      <div class="action-cluster">
+        <button id="btn-punch" class="act-btn act-punch" aria-label="Punch">
+          <span>PUNCH</span>
+        </button>
+        <button id="btn-reload" class="act-btn act-reload" aria-label="Reload">
+          <div id="reload-ring" class="reload-ring"></div>
+          <span>RELOAD</span>
+        </button>
+        <button id="btn-jump" class="act-btn act-jump" aria-label="Jump">
+          <span>JUMP</span>
+        </button>
+        <button id="btn-fire" class="act-btn act-fire" aria-label="Fire">
+          <span>FIRE</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / Level Up / Screenshot Notification -->
+  <div id="center-toast" class="center-toast hidden"></div>
+
+  <!-- Player Eliminated / Respawn Overlay -->
+  <div id="respawn-overlay" class="respawn-overlay hidden">
+    <div class="respawn-card">
+      <div class="respawn-title">KNOCKED OUT!</div>
+      <div id="respawn-by" class="respawn-by">Eliminated by Bot_Ali</div>
+      <div id="respawn-timer" class="respawn-timer">Respawning in 3...</div>
+    </div>
+  </div>
+
+  <!-- Weapon Stats Modal -->
+  <div id="modal-weapons" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2>WEAPON ARSENAL &amp; STATS</h2>
+        <button class="close-btn" data-close="modal-weapons">✕</button>
+      </div>
+      <div id="weapon-stats-grid" class="weapon-stats-grid"></div>
+    </div>
+  </div>
+
+  <!-- Scoreboard Modal -->
+  <div id="modal-scoreboard" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>ARENA SCOREBOARD</h2>
+        <button class="close-btn" data-close="modal-scoreboard">✕</button>
+      </div>
+      <div class="score-meta">
+        <span id="score-player-count">Players: 6/8</span>
+        <span id="score-round-count">Round #1</span>
+      </div>
+      <div id="scoreboard-list" class="scoreboard-list"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>ARENA SETTINGS</h2>
+        <button class="close-btn" data-close="modal-settings">✕</button>
+      </div>
+      <div class="settings-body">
+        <label class="setting-row">
+          <span>Aim Sensitivity</span>
+          <input id="set-sensitivity" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+        </label>
+        <label class="setting-row">
+          <span>SFX Volume</span>
+          <input id="set-sfx" type="range" min="0" max="1" step="0.05" value="0.8" />
+        </label>
+        <label class="setting-row">
+          <span>Music Volume</span>
+          <input id="set-music" type="range" min="0" max="1" step="0.05" value="0.45" />
+        </label>
+        <label class="setting-row">
+          <span>Graphics Quality</span>
+          <select id="set-quality">
+            <option value="low">Low (Max FPS)</option>
+            <option value="medium" selected>Medium (Balanced)</option>
+            <option value="high">High (Crisp)</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span>Auto-Spin Next Round</span>
+          <input id="set-autospin" type="checkbox" />
+        </label>
+        <div class="settings-actions">
+          <button id="btn-reset-save" class="danger-btn">Reset Level &amp; EXP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portrait Warning (Web/Tablet fallback) -->
+  <div id="portrait-guard" class="portrait-guard">
+    <div class="portrait-box">
+      <div class="rotate-icon">📱↻</div>
+      <p>Rotate device to <strong>Landscape</strong> to play Spin The Bottle Arena</p>
+    </div>
+  </div>
+
+  <!-- Bundled Offline Three.js & Modular Game Scripts -->
+  <script src="./vendor/three.min.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/weapons.js"></script>
+  <script src="./js/arena.js"></script>
+  <script src="./js/characters.js"></script>
+  <script src="./js/particles.js"></script>
+  <script src="./js/game.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>

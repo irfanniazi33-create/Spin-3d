@@ -1,0 +1,6 @@
+{
+  "name": "Spin The Bottle Arena",
+  "description": "Offline 3D low-poly mobile arena shooter built with Three.js and Web Audio API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
