@@ -1,0 +1,276 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Owner-private permanent player profile including registration info, progression, unlocked skins, and match history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the player." },
+        "username": { "type": "string", "description": "Display username (3-20 chars)." },
+        "usernameLower": { "type": "string", "description": "Lowercase canonical username for global uniqueness." },
+        "playerId": { "type": "string", "description": "Permanent unique Player ID with YASHFA-, KIRAN-, or SHAJIA- prefix." },
+        "age": { "type": "integer", "description": "Player age submitted during registration." },
+        "gender": { "type": "string", "description": "Player gender option." },
+        "level": { "type": "integer" },
+        "exp": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "survived": { "type": "integer" },
+        "lastWeapon": { "type": "string" },
+        "unlockedSkins": { "type": "object" },
+        "equippedSkins": { "type": "object" },
+        "matchHistory": { "type": "array" },
+        "blockedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on registration." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "username", "usernameLower", "playerId", "age", "gender", "level", "exp", "coins", "kills", "wins", "survived", "createdAt", "updatedAt"]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Global case-insensitive username lock document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "usernameLower": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "usernameLower", "createdAt"]
+    },
+    "PlayerIdClaim": {
+      "title": "PlayerIdClaim",
+      "description": "Global permanent Player ID registry (YASHFA-, KIRAN-, SHAJIA-).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "prefix": { "type": "string", "enum": ["YASHFA", "KIRAN", "SHAJIA"] },
+        "playerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "prefix", "playerId", "createdAt"]
+    },
+    "PlayerDirectoryEntry": {
+      "title": "PlayerDirectoryEntry",
+      "description": "Public PII-free multiplayer lobby directory record for online/offline status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "usernameLower": { "type": "string" },
+        "playerId": { "type": "string" },
+        "level": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "online": { "type": "boolean" },
+        "currentRoomId": { "type": "string" },
+        "lastSeen": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "usernameLower", "playerId", "level", "kills", "wins", "online", "currentRoomId", "lastSeen", "createdAt", "updatedAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Peer-to-peer friend request.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromUsername": { "type": "string" },
+        "fromPlayerId": { "type": "string" },
+        "toUid": { "type": "string" },
+        "toUsername": { "type": "string" },
+        "toPlayerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "fromUsername", "fromPlayerId", "toUid", "toUsername", "toPlayerId", "memberUids", "status", "createdAt", "updatedAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Accepted mutual friendship link.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "uid1": { "type": "string" },
+        "username1": { "type": "string" },
+        "playerId1": { "type": "string" },
+        "uid2": { "type": "string" },
+        "username2": { "type": "string" },
+        "playerId2": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "uid1", "username1", "playerId1", "uid2", "username2", "playerId2", "createdAt"]
+    },
+    "RoomInvite": {
+      "title": "RoomInvite",
+      "description": "Multiplayer room invitation sent to a friend.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromUsername": { "type": "string" },
+        "fromPlayerId": { "type": "string" },
+        "toUid": { "type": "string" },
+        "roomId": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "mapId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "fromUsername", "fromPlayerId", "toUid", "roomId", "roomCode", "mapId", "memberUids", "status", "createdAt", "updatedAt"]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Multiplayer arena match room.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "hostUsername": { "type": "string" },
+        "selectedMapId": { "type": "string", "enum": ["original", "desert", "jungle", "snow", "city", "random"] },
+        "resolvedMapId": { "type": "string", "enum": ["original", "desert", "jungle", "snow", "city"] },
+        "mode": { "type": "string", "enum": ["ffa", "teams"] },
+        "status": { "type": "string", "enum": ["waiting", "spinning", "head_start", "hunt", "round_over"] },
+        "roundNumber": { "type": "integer" },
+        "hunterUid": { "type": "string" },
+        "roundEndsAtMs": { "type": "integer" },
+        "maxPlayers": { "type": "integer" },
+        "isPublic": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "hostUid", "hostUsername", "selectedMapId", "resolvedMapId", "mode", "status", "roundNumber", "hunterUid", "roundEndsAtMs", "maxPlayers", "isPublic", "memberUids", "createdAt", "updatedAt"]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Player state inside a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "playerId": { "type": "string" },
+        "team": { "type": "string", "enum": ["none", "blue", "red"] },
+        "ready": { "type": "boolean" },
+        "weaponId": { "type": "string" },
+        "skinId": { "type": "string" },
+        "hp": { "type": "integer" },
+        "alive": { "type": "boolean" },
+        "kills": { "type": "integer" },
+        "survived": { "type": "integer" },
+        "micOn": { "type": "boolean" },
+        "speaking": { "type": "boolean" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" },
+        "yaw": { "type": "number" },
+        "pitch": { "type": "number" },
+        "crouching": { "type": "boolean" },
+        "sprinting": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "userId", "username", "playerId", "team", "ready", "weaponId", "skinId", "hp", "alive", "kills", "survived", "micOn", "speaking", "createdAt", "updatedAt"]
+    },
+    "RtcSignal": {
+      "title": "RtcSignal",
+      "description": "WebRTC SDP/ICE signaling packet between two room peers.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "fromUid": { "type": "string" },
+        "toUid": { "type": "string" },
+        "type": { "type": "string", "enum": ["offer", "answer", "ice"] },
+        "payload": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "fromUid", "toUid", "type", "payload", "memberUids", "createdAt"]
+    },
+    "MatchEvent": {
+      "title": "MatchEvent",
+      "description": "Reliable match event (bottle spin, kill, hit, emote, chat).",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "type": { "type": "string" },
+        "payload": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "senderUid", "type", "payload", "createdAt"]
+    },
+    "AbuseReport": {
+      "title": "AbuseReport",
+      "description": "Player voice/chat abuse report.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "reportedUid": { "type": "string" },
+        "reportedUsername": { "type": "string" },
+        "roomId": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "reportedUid", "reportedUsername", "roomId", "reason", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private permanent player profile owned strictly by userId."
+    },
+    "/usernames/{usernameLower}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Global case-insensitive unique username reservation."
+    },
+    "/playerIds/{playerId}": {
+      "schema": { "$ref": "#/entities/PlayerIdClaim" },
+      "description": "Global unique Player ID lookup and permanent reservation."
+    },
+    "/playerDirectory/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerDirectoryEntry" },
+      "description": "Public lobby directory showing online/offline players and Player IDs without PII."
+    },
+    "/friendRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend requests scoped to sender and recipient."
+    },
+    "/friendships/{pairId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Mutual friendships between two players."
+    },
+    "/roomInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/RoomInvite" },
+      "description": "Multiplayer room invitations between friends."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Multiplayer game rooms and match state."
+    },
+    "/rooms/{roomId}/players/{playerUid}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Per-player live room state and voice indicators."
+    },
+    "/rooms/{roomId}/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/RtcSignal" },
+      "description": "Peer-to-peer WebRTC SDP and ICE signaling messages."
+    },
+    "/rooms/{roomId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/MatchEvent" },
+      "description": "Match broadcast events (bottle spin, kills, damage, round transitions)."
+    },
+    "/abuseReports/{reportId}": {
+      "schema": { "$ref": "#/entities/AbuseReport" },
+      "description": "Abuse and moderation reports."
+    }
+  }
+}

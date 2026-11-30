@@ -1,6 +1,9 @@
 /**
- * Pooled cartoon particle effects, muzzle flashes, bullet tracers, and target ring.
- * Zero per-frame allocations to stay locked at 60 FPS on low-end Android devices.
+ * Pooled cartoon particle effects:
+ * - Muzzle flashes, shell casing ejections, bullet tracers
+ * - Wall/obstacle impact sparks
+ * - Skin-specific cartoon hit effects (default, golden, neon, camo, ice)
+ * - Hunter spotlight ring
  */
 (function () {
   class EffectsPool {
@@ -29,34 +32,35 @@
         this.flashes.push({ mesh: m, life: 0 });
       }
 
-      // Cartoon hit burst cubes/stars (zero blood/gore)
-      const sparkGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
-      const puffGeo = new THREE.DodecahedronGeometry(0.22, 0);
-      const sparkColors = [0xfde047, 0xff9f1c, 0x38bdf8, 0xffffff];
-      this.sparks = [];
-      for (let i = 0; i < 64; i++) {
-        const isPuff = i % 3 === 0;
-        const mat = new THREE.MeshBasicMaterial({
-          color: sparkColors[i % sparkColors.length],
-          transparent: true,
-          opacity: 1
-        });
-        const m = new THREE.Mesh(isPuff ? puffGeo : sparkGeo, mat);
+      // Shell ejection pool
+      const shellGeo = new THREE.BoxGeometry(0.04, 0.04, 0.1);
+      const shellMat = new THREE.MeshLambertMaterial({ color: 0xfbbf24 });
+      this.shells = [];
+      for (let i = 0; i < 24; i++) {
+        const m = new THREE.Mesh(shellGeo, shellMat);
         m.visible = false;
         scene.add(m);
-        this.sparks.push({
-          mesh: m,
-          mat,
-          life: 0,
-          maxLife: 0.45,
-          vel: new THREE.Vector3()
-        });
+        this.shells.push({ mesh: m, life: 0, vel: new THREE.Vector3() });
       }
 
-      // Glowing target spotlight ring on the arena floor
-      const ringGeo = new THREE.RingGeometry(0.75, 1.05, 20);
+      // Cartoon sparks / skin hit bursts / wall sparks
+      const cubeGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+      const shardGeo = new THREE.OctahedronGeometry(0.14, 0);
+      const puffGeo = new THREE.DodecahedronGeometry(0.22, 0);
+      this.sparks = [];
+      for (let i = 0; i < 84; i++) {
+        const geo = i % 3 === 0 ? puffGeo : i % 3 === 1 ? shardGeo : cubeGeo;
+        const mat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 1 });
+        const m = new THREE.Mesh(geo, mat);
+        m.visible = false;
+        scene.add(m);
+        this.sparks.push({ mesh: m, mat, life: 0, maxLife: 0.45, vel: new THREE.Vector3() });
+      }
+
+      // Glowing hunter spotlight ring
+      const ringGeo = new THREE.RingGeometry(0.75, 1.08, 20);
       const ringMat = new THREE.MeshBasicMaterial({
-        color: 0xfacc15,
+        color: 0xef4444,
         side: THREE.DoubleSide,
         transparent: true,
         opacity: 0.88
@@ -76,6 +80,23 @@
           f.mesh.rotation.set(Math.random() * 3, Math.random() * 3, 0);
           f.mesh.scale.setScalar(0.8 + Math.random() * 0.6);
           f.mesh.visible = true;
+          return;
+        }
+      }
+    }
+
+    spawnShellEject(pos, rightVec) {
+      for (let i = 0; i < this.shells.length; i++) {
+        const sh = this.shells[i];
+        if (sh.life <= 0) {
+          sh.life = 0.6;
+          sh.mesh.position.copy(pos);
+          sh.vel.set(
+            rightVec.x * (2.2 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.6,
+            2.4 + Math.random() * 1.2,
+            rightVec.z * (2.2 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.6
+          );
+          sh.mesh.visible = true;
           return;
         }
       }
@@ -101,7 +122,21 @@
       }
     }
 
-    spawnCartoonBurst(pos, count = 6, big = false) {
+    spawnWallSparks(pos) {
+      this._spawnColoredBurst(pos, [0xffb703, 0xfef08a, 0xe2e8f0], 5, false);
+    }
+
+    spawnSkinHitEffect(pos, skinId = 'default', big = false) {
+      let palette = [0xfde047, 0xff9f1c, 0xffffff];
+      if (skinId === 'golden') palette = [0xfde047, 0xfbbf24, 0xfef9c3];
+      else if (skinId === 'neon') palette = [0x22d3ee, 0xec4899, 0xa855f7];
+      else if (skinId === 'camo') palette = [0x84cc16, 0xa3a35c, 0xd97706];
+      else if (skinId === 'ice') palette = [0x7dd3fc, 0xe0f2fe, 0x38bdf8];
+
+      this._spawnColoredBurst(pos, palette, big ? 14 : 7, big);
+    }
+
+    _spawnColoredBurst(pos, palette, count, big) {
       let spawned = 0;
       for (let i = 0; i < this.sparks.length && spawned < count; i++) {
         const s = this.sparks[i];
@@ -109,7 +144,8 @@
           s.life = big ? 0.65 : 0.36;
           s.maxLife = s.life;
           s.mesh.position.copy(pos);
-          const spd = big ? 7.5 : 4.2;
+          s.mat.color.setHex(palette[spawned % palette.length]);
+          const spd = big ? 7.5 : 4.4;
           s.vel.set(
             (Math.random() - 0.5) * spd * 2,
             1.8 + Math.random() * spd,
@@ -123,13 +159,13 @@
       }
     }
 
-    updateTargetRing(targetChar, elapsed) {
-      if (!targetChar || !targetChar.alive) {
+    updateTargetRing(hunterChar, elapsed) {
+      if (!hunterChar || !hunterChar.alive) {
         this.targetRing.visible = false;
         return;
       }
       this.targetRing.visible = true;
-      this.targetRing.position.set(targetChar.pos.x, 0.06, targetChar.pos.z);
+      this.targetRing.position.set(hunterChar.pos.x, 0.06, hunterChar.pos.z);
       const pulse = 1 + Math.sin(elapsed * 9) * 0.14;
       this.targetRing.scale.set(pulse, pulse, 1);
       this.targetRing.rotation.z = elapsed * 2.2;
@@ -141,6 +177,21 @@
         if (f.life > 0) {
           f.life -= dt;
           if (f.life <= 0) f.mesh.visible = false;
+        }
+      }
+      for (let i = 0; i < this.shells.length; i++) {
+        const sh = this.shells[i];
+        if (sh.life > 0) {
+          sh.life -= dt;
+          sh.vel.y -= 16 * dt;
+          sh.mesh.position.addScaledVector(sh.vel, dt);
+          sh.mesh.rotation.x += 12 * dt;
+          sh.mesh.rotation.z += 10 * dt;
+          if (sh.mesh.position.y < 0.04) {
+            sh.mesh.position.y = 0.04;
+            sh.vel.y *= -0.35;
+          }
+          if (sh.life <= 0) sh.mesh.visible = false;
         }
       }
       for (let i = 0; i < this.tracers.length; i++) {
@@ -165,6 +216,14 @@
           if (s.life <= 0) s.mesh.visible = false;
         }
       }
+    }
+
+    clear() {
+      this.targetRing.visible = false;
+      for (const f of this.flashes) { f.life = 0; f.mesh.visible = false; }
+      for (const sh of this.shells) { sh.life = 0; sh.mesh.visible = false; }
+      for (const t of this.tracers) { t.life = 0; t.mesh.visible = false; }
+      for (const s of this.sparks) { s.life = 0; s.mesh.visible = false; }
     }
   }
 

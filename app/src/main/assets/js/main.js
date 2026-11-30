@@ -10,10 +10,12 @@
 
     window.addEventListener('resize', () => game.resize());
 
-    // Android lifecycle & hardware back integration
+    // Android lifecycle, hardware back & gyroscope sensor integration
     window.onAppPause = () => window.SoundEngine.pause();
     window.onAppResume = () => window.SoundEngine.resume();
     window.onAndroidBack = () => ui.closeTopModal();
+    window.onGyroDelta = (dYaw, dPitch) => game.applyGyroDelta(dYaw, dPitch);
+    window.onGyroCalibrated = () => ui.showToast('Gyroscope calibrated!');
 
     // Register PWA Service Worker when served over HTTPS/HTTP
     if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname !== 'spinarena.local') {

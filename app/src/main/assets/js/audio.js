@@ -139,7 +139,6 @@
         case 'sg1':
           this._noise(0.24, 900, 'lowpass', 0.62 * vol);
           this._tone(140, 40, 0.2, 'triangle', 0.42 * vol);
-          // Pump clack
           this._tone(620, 420, 0.045, 'square', 0.12 * vol, null, 0.28);
           this._tone(740, 520, 0.045, 'square', 0.12 * vol, null, 0.36);
           break;
@@ -150,11 +149,23 @@
         default:
           this._noise(0.1, 1200, 'bandpass', 0.3 * vol);
       }
+      if (distanceScale > 0.75) {
+        // Subtle brass shell clink
+        this._tone(2100, 1600, 0.03, 'sine', 0.05 * vol, null, 0.14);
+      }
     }
 
     playReload() {
       this._tone(480, 320, 0.06, 'square', 0.15);
       this._tone(660, 880, 0.08, 'triangle', 0.18, null, 0.25);
+    }
+
+    playSwitch() {
+      this._tone(320, 520, 0.05, 'triangle', 0.12);
+    }
+
+    playScope(inScope) {
+      this._tone(inScope ? 420 : 620, inScope ? 680 : 380, 0.06, 'sine', 0.11);
     }
 
     playPunch(hit = false) {
@@ -164,11 +175,15 @@
       }
     }
 
-    playHit(isKill = false) {
+    playHit(isKill = false, isHeadshot = false) {
+      if (isHeadshot) {
+        this._tone(1480, 1980, 0.09, 'triangle', 0.3);
+        this._tone(2200, 2600, 0.12, 'sine', 0.25, null, 0.04);
+      }
       if (isKill) {
         this._tone(520, 180, 0.25, 'sawtooth', 0.24);
         this._tone(784, 1046, 0.16, 'triangle', 0.24, null, 0.06);
-      } else {
+      } else if (!isHeadshot) {
         this._tone(950, 1250, 0.055, 'sine', 0.2);
       }
     }
@@ -191,6 +206,13 @@
       });
     }
 
+    playUnlock() {
+      const notes = [659.25, 880, 1174.66, 1567.98];
+      notes.forEach((n, idx) => {
+        this._tone(n, n, 0.15, 'triangle', 0.2, null, idx * 0.07);
+      });
+    }
+
     playLevelUp() {
       const notes = [587.33, 739.99, 880, 1174.66];
       notes.forEach((n, idx) => {
@@ -200,7 +222,6 @@
 
     startMusic() {
       if (this._musicTimer) return;
-      // Upbeat low-poly sunset groove (C major pentatonic)
       const bass = [130.81, 130.81, 164.81, 196.0, 146.83, 146.83, 196.0, 164.81];
       const lead = [523.25, 0, 659.25, 587.33, 523.25, 0, 783.99, 659.25];
       this._musicTimer = setInterval(() => {

@@ -15,127 +15,440 @@
   <!-- 3D WebGL Viewport -->
   <canvas id="game-canvas"></canvas>
 
-  <!-- Projected 3D Character Nameplates & HP Bars -->
-  <div id="world-tags" class="world-tags"></div>
+  <!-- Circular Scope Optic Overlay (Supports 1x, 2x, 4x, 6x, 8x) -->
+  <div id="scope-overlay" class="scope-overlay hidden">
+    <div class="scope-ring">
+      <div class="scope-line scope-h"></div>
+      <div class="scope-line scope-v"></div>
+      <div class="scope-tick tick-t"></div>
+      <div class="scope-tick tick-b"></div>
+      <div class="scope-tick tick-l"></div>
+      <div class="scope-tick tick-r"></div>
+      <div class="scope-center-dot"></div>
+      <span id="scope-zoom-tag" class="scope-zoom-tag">2x</span>
+    </div>
+    <div id="scope-zoom-bar" class="scope-zoom-bar"></div>
+  </div>
 
-  <!-- Floating Damage / XP Popups -->
+  <!-- Projected 3D Character Nameplates & HP Bars -->
+  <div id="world-tags" class="world-tags hidden"></div>
+
+  <!-- Floating Damage / Headshot / Leg / XP Popups -->
   <div id="damage-popups" class="damage-popups"></div>
 
-  <!-- Aim Crosshair & Hitmarker -->
-  <div id="crosshair" class="crosshair">
+  <!-- Dynamic Crosshair & Hitmarker -->
+  <div id="crosshair" class="crosshair hidden">
     <div class="ch-dot"></div>
-    <div class="ch-line ch-top"></div>
-    <div class="ch-line ch-bottom"></div>
-    <div class="ch-line ch-left"></div>
-    <div class="ch-line ch-right"></div>
+    <div id="ch-top" class="ch-line ch-top"></div>
+    <div id="ch-bottom" class="ch-line ch-bottom"></div>
+    <div id="ch-left" class="ch-line ch-left"></div>
+    <div id="ch-right" class="ch-line ch-right"></div>
     <div id="hitmarker" class="hitmarker"></div>
   </div>
 
-  <!-- Touch Aim Surface (Full screen behind HUD controls) -->
+  <!-- Touch Aim Surface (Full screen behind HUD controls, also rotates 3D character in Lobby) -->
   <div id="aim-zone" class="aim-zone"></div>
 
-  <!-- HUD Overlay -->
-  <div id="hud" class="hud">
+  <!-- PUBG-Style Offline 3D Lobby Overlay -->
+  <div id="lobby-overlay" class="lobby-overlay">
+    <div class="lobby-top-bar">
+      <!-- Player Profile Card (Click opens Profile Tab) -->
+      <div id="lobby-profile-trigger" class="lobby-profile-card" role="button" tabindex="0">
+        <div id="lobby-avatar-badge" class="lobby-avatar-badge">P</div>
+        <div class="lobby-profile-info">
+          <div class="lobby-name-row">
+            <span id="lobby-player-name" class="lobby-player-name">Player</span>
+            <button id="btn-edit-profile" type="button" class="lobby-edit-btn" title="Edit Profile" aria-label="Edit Profile">✎</button>
+          </div>
+          <div id="lobby-player-meta" class="lobby-player-meta">Offline Profile</div>
+          <div class="lobby-progress-row">
+            <div class="exp-bar-wrap small">
+              <div id="lobby-exp-fill" class="exp-fill"></div>
+              <span id="lobby-exp-text" class="exp-text">Lev 1  0/100 EXP</span>
+            </div>
+            <div class="coins-pill" title="Arena Coins">
+              <span class="coin-dot"></span>
+              <span id="lobby-coins-text">100</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lobby Separate Navigation Tabs -->
+      <div class="lobby-top-actions">
+        <button id="btn-lobby-sound" type="button" class="icon-btn" title="Sound" aria-label="Sound">
+          <svg id="lobby-sound-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          <svg id="lobby-sound-off" class="hidden" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+        </button>
+        <button id="btn-tab-profile" type="button" class="lobby-pill-btn" title="Player Profile">
+          <span>PROFILE</span>
+        </button>
+        <button id="btn-tab-character" type="button" class="lobby-pill-btn" title="Character Selection">
+          <span>CHARACTER</span>
+        </button>
+        <button id="btn-tab-maps" type="button" class="lobby-pill-btn" title="Maps Selection">
+          <span>MAPS</span>
+        </button>
+        <button id="btn-tab-guns" type="button" class="lobby-pill-btn" title="Guns Selection">
+          <span>GUNS</span>
+        </button>
+        <button id="btn-lobby-skins" type="button" class="lobby-pill-btn gold" title="Gun Skins">
+          <span>SKINS</span>
+        </button>
+        <button id="btn-lobby-settings" type="button" class="lobby-pill-btn" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" class="btn-svg-sm"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.4.3.61.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>
+          <span>SETTINGS</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Left Lobby Stats & Equipped Loadout -->
+    <div class="lobby-bottom-left">
+      <div class="lobby-stats-strip">
+        <div class="lobby-stat-chip"><span class="k">CHARACTER</span><span id="lobby-stat-char" class="v">Vanguard</span></div>
+        <div class="lobby-stat-chip"><span class="k">GUN</span><span id="lobby-stat-weapon" class="v">AR-1</span></div>
+        <div class="lobby-stat-chip"><span class="k">KILLS</span><span id="lobby-stat-kills" class="v">0</span></div>
+        <div class="lobby-stat-chip"><span class="k">WINS</span><span id="lobby-stat-survived" class="v">0</span></div>
+      </div>
+      <div class="lobby-rotate-hint">Swipe center character to rotate • Tap MAPS / GUNS / CHARACTER tabs above</div>
+    </div>
+
+    <!-- Right Lobby Panel: Active Match Summary & START MATCH -->
+    <div class="lobby-right-panel">
+      <div class="lobby-map-header">
+        <span class="lobby-map-title">SELECTED MATCH</span>
+        <span id="lobby-diff-badge" class="lobby-diff-badge">BOTS: NORMAL</span>
+      </div>
+      <div id="lobby-selected-card" class="lobby-selected-card">
+        <div id="lobby-selected-thumb" class="lobby-selected-thumb"></div>
+        <div class="lobby-selected-info">
+          <div id="lobby-selected-map-name" class="lobby-selected-name">Bottle Arena</div>
+          <div id="lobby-selected-mode" class="lobby-selected-mode">Spin The Bottle • 15 Rounds</div>
+          <div id="lobby-selected-mission" class="lobby-selected-mission">Classic 15-round Bottle Spin Hunter hunt.</div>
+        </div>
+      </div>
+      <div class="lobby-quick-row">
+        <button id="btn-quick-maps" type="button" class="secondary-btn small">Change Map</button>
+        <button id="btn-quick-guns" type="button" class="secondary-btn small">Change Gun</button>
+      </div>
+      <button id="btn-start-match" type="button" class="start-match-btn">
+        <span class="start-main">START MATCH</span>
+        <span id="start-sub" class="start-sub">15 Rounds • Offline AI Bots</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Separate Screen: Player Profile Tab -->
+  <div id="screen-profile" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <button type="button" class="back-lobby-btn" data-close="screen-profile">← Back</button>
+          <h2>PLAYER PROFILE</h2>
+        </div>
+        <button id="btn-profile-edit" type="button" class="lobby-pill-btn gold">EDIT PROFILE</button>
+      </div>
+      <div class="profile-screen-body">
+        <div class="profile-hero-card">
+          <div id="prof-avatar" class="prof-avatar">P</div>
+          <div class="prof-hero-info">
+            <div id="prof-name" class="prof-name">Player</div>
+            <div id="prof-details" class="prof-details">Age 18 • Male</div>
+            <div class="exp-bar-wrap" style="margin-top:6px;">
+              <div id="prof-exp-fill" class="exp-fill"></div>
+              <span id="prof-exp-text" class="exp-text">Lev 1  0/100 EXP</span>
+            </div>
+          </div>
+          <div class="coins-pill big"><span class="coin-dot"></span><span id="prof-coins">100</span></div>
+        </div>
+        <div class="profile-stats-grid">
+          <div class="prof-stat-box"><span class="k">TOTAL KILLS</span><span id="prof-kills" class="v">0</span></div>
+          <div class="prof-stat-box"><span class="k">HEADSHOTS</span><span id="prof-headshots" class="v">0</span></div>
+          <div class="prof-stat-box"><span class="k">ROUNDS WON / SURVIVED</span><span id="prof-survived" class="v">0</span></div>
+          <div class="prof-stat-box"><span class="k">MATCHES PLAYED</span><span id="prof-matches" class="v">0</span></div>
+          <div class="prof-stat-box"><span class="k">ACTIVE CHARACTER</span><span id="prof-char" class="v">Vanguard</span></div>
+          <div class="prof-stat-box"><span class="k">EQUIPPED GUN</span><span id="prof-gun" class="v">AR-1</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Separate Screen: Character Selection Tab -->
+  <div id="screen-character" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <button type="button" class="back-lobby-btn" data-close="screen-character">← Back</button>
+          <h2>CHARACTER SELECTION</h2>
+        </div>
+        <span id="char-selected-badge" class="lobby-map-badge">Selected: Vanguard</span>
+      </div>
+      <div id="character-cards-grid" class="character-cards-grid"></div>
+    </div>
+  </div>
+
+  <!-- Separate Screen: Maps Selection Tab -->
+  <div id="screen-maps" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <button type="button" class="back-lobby-btn" data-close="screen-maps">← Back</button>
+          <h2>MAPS &amp; MODE SELECTION</h2>
+        </div>
+        <div class="rounds-picker-wrap" title="Round count for Gun Fight maps">
+          <span class="rounds-picker-label">Gun Fight:</span>
+          <button type="button" class="round-chip active" data-gf-rounds="10">10 Rounds</button>
+          <button type="button" class="round-chip" data-gf-rounds="15">15 Rounds</button>
+        </div>
+      </div>
+      <div class="maps-tab-layout">
+        <div id="maps-cards-grid" class="maps-cards-grid"></div>
+        <div id="map-preview-panel" class="map-preview-panel">
+          <div id="map-preview-thumb" class="map-preview-thumb"></div>
+          <div id="map-preview-mode" class="map-preview-mode">Spin The Bottle • 15 Rounds</div>
+          <div id="map-preview-name" class="map-preview-name">Bottle Arena</div>
+          <div id="map-preview-mission" class="map-preview-mission-title">Mission: Spin The Bottle Classic</div>
+          <p id="map-preview-desc" class="map-preview-desc"></p>
+          <button id="btn-map-select-confirm" type="button" class="start-match-btn compact">SELECT THIS MAP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Separate Screen: Guns Selection Tab -->
+  <div id="screen-guns" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <button type="button" class="back-lobby-btn" data-close="screen-guns">← Back</button>
+          <h2>GUNS SELECTION</h2>
+        </div>
+        <button id="btn-guns-open-skins" type="button" class="lobby-pill-btn gold">GUN SKINS</button>
+      </div>
+      <div id="weapon-stats-grid" class="weapon-stats-grid"></div>
+    </div>
+  </div>
+
+  <!-- HUD Overlay (Visible in MATCH mode) -->
+  <div id="hud" class="hud hidden">
     <!-- Top Left Utility Icons -->
     <div class="top-left-bar">
-      <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings">
+      <button id="btn-exit-lobby" type="button" class="icon-btn lobby-back" title="Return to Lobby" aria-label="Return to Lobby">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      </button>
+      <button id="btn-settings" type="button" class="icon-btn" title="Settings" aria-label="Settings">
         <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.4.3.61.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>
       </button>
-      <button id="btn-sound" class="icon-btn" title="Sound" aria-label="Sound">
+      <button id="btn-sound" type="button" class="icon-btn" title="Sound" aria-label="Sound">
         <svg id="icon-sound-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
         <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
       </button>
-      <button id="btn-emote" class="icon-btn" title="Dance Emote" aria-label="Emote">
-        <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-4.5 7.5L5 12l1.4 1.4L8 11.8V16l-2 5h2.2l1.5-3.8 1.5 3.8H13.4l-2-5v-4.2l2.1 1.6L16 11l-2.5-2.5A2 2 0 0 0 12 8h-3a2 2 0 0 0-1.5 1.5zM18.5 7l1.5 1.5-2.5 2.5L16 9.5 18.5 7z"/></svg>
-      </button>
-      <button id="btn-screenshot" class="icon-btn" title="Screenshot" aria-label="Screenshot">
+      <button id="btn-screenshot" type="button" class="icon-btn" title="Screenshot" aria-label="Screenshot">
         <svg viewBox="0 0 24 24"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
       </button>
-      <button id="btn-scoreboard" class="icon-btn" title="Scoreboard" aria-label="Scoreboard">
+      <button id="btn-skins" type="button" class="icon-btn" title="Gun Skins" aria-label="Gun Skins">
+        <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+      </button>
+      <button id="btn-scoreboard" type="button" class="icon-btn" title="Scoreboard" aria-label="Scoreboard">
         <svg viewBox="0 0 24 24"><path d="M7 10H3v10h4V10zm7-6h-4v16h4V4zm7 9h-4v7h4v-7z"/></svg>
       </button>
     </div>
 
-    <!-- Top Center Wooden Banner + EXP Bar -->
+    <!-- Top Center Wooden Banner (Round X/N + State + Timer) + Mission + EXP/Coins -->
     <div class="top-center-stack">
       <div class="wood-banner">
         <div class="wood-nail left"></div>
         <div class="wood-nail right"></div>
+        <span id="hud-round-pill" class="hud-round-pill">R 1/15</span>
         <span id="state-text" class="state-text">WAITING</span>
+        <span id="round-timer" class="round-timer hidden">90s</span>
       </div>
-      <div class="exp-bar-wrap">
-        <div id="exp-fill" class="exp-fill"></div>
-        <span id="exp-text" class="exp-text">Lev 1  0/100 EXP</span>
-      </div>
-    </div>
-
-    <!-- Top Right Kill Feed & Bot Notifications -->
-    <div id="kill-feed" class="kill-feed"></div>
-
-    <!-- Bottom Left: HP Bar + Movement Joystick -->
-    <div class="bottom-left-area">
-      <div class="hp-bar-wrap">
-        <div id="hp-fill" class="hp-fill"></div>
-        <span id="hp-text" class="hp-text">HP 200/200</span>
-      </div>
-      <div id="joystick-zone" class="joystick-zone">
-        <div class="joystick-base">
-          <div id="joystick-knob" class="joystick-knob"></div>
+      <div id="hud-mission-pill" class="hud-mission-pill">Spin The Bottle Classic</div>
+      <div class="progress-row">
+        <div class="exp-bar-wrap">
+          <div id="exp-fill" class="exp-fill"></div>
+          <span id="exp-text" class="exp-text">Lev 1  0/100 EXP</span>
+        </div>
+        <div class="coins-pill" title="Arena Coins">
+          <span class="coin-dot"></span>
+          <span id="coins-text">0</span>
         </div>
       </div>
     </div>
 
-    <!-- Bottom Center: Weapon Slots & Ammo -->
-    <div class="bottom-center-area">
+    <!-- Top Right Player Count + Kill Feed -->
+    <div class="top-right-stack">
+      <div id="player-count-pill" class="player-count-pill">Alive: 6/6</div>
+      <div id="kill-feed" class="kill-feed"></div>
+    </div>
+
+    <!-- Bottom Left: Role Badge + 200 HP Bar -->
+    <div class="hp-panel">
+      <div id="role-badge" class="role-badge unarmed">UNARMED</div>
+      <div class="hp-bar-wrap">
+        <div id="hp-fill" class="hp-fill"></div>
+        <span id="hp-text" class="hp-text">HP 200/200</span>
+      </div>
+    </div>
+
+    <!-- Customizable HUD Elements -->
+    <div id="joystick-zone" class="joystick-zone hud-customizable" data-hud-id="joystick" data-hud-label="Joystick">
+      <div class="joystick-base">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
+
+    <button id="btn-emote" type="button" class="icon-btn emote-hud-btn hud-customizable" data-hud-id="emote" data-hud-label="Emote" title="Dance Emote" aria-label="Emote">
+      <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-4.5 7.5L5 12l1.4 1.4L8 11.8V16l-2 5h2.2l1.5-3.8 1.5 3.8H13.4l-2-5v-4.2l2.1 1.6L16 11l-2.5-2.5A2 2 0 0 0 12 8h-3a2 2 0 0 0-1.5 1.5zM18.5 7l1.5 1.5-2.5 2.5L16 9.5 18.5 7z"/></svg>
+    </button>
+
+    <div class="weapon-bar-wrap hud-customizable" data-hud-id="weaponSlots" data-hud-label="Weapons">
       <div class="ammo-pill">
         <span id="weapon-name-badge" class="weapon-name-badge">AR-1</span>
         <span id="ammo-text" class="ammo-text">30/90</span>
-        <button id="btn-weapon-stats" class="mini-stats-btn" title="Weapon Stats">STATS</button>
+        <button id="btn-weapon-stats" type="button" class="mini-stats-btn" title="Guns List">GUNS</button>
+        <button id="btn-open-skins" type="button" class="mini-stats-btn gold" title="Gun Skins">SKINS</button>
       </div>
       <div id="weapon-slots" class="weapon-slots"></div>
     </div>
 
-    <!-- Bottom Right: Action Buttons -->
-    <div class="bottom-right-area">
-      <button id="btn-spin" class="spin-btn">SPIN!</button>
-      <div class="action-cluster">
-        <button id="btn-punch" class="act-btn act-punch" aria-label="Punch">
-          <span>PUNCH</span>
-        </button>
-        <button id="btn-reload" class="act-btn act-reload" aria-label="Reload">
-          <div id="reload-ring" class="reload-ring"></div>
-          <span>RELOAD</span>
-        </button>
-        <button id="btn-jump" class="act-btn act-jump" aria-label="Jump">
-          <span>JUMP</span>
-        </button>
-        <button id="btn-fire" class="act-btn act-fire" aria-label="Fire">
-          <span>FIRE</span>
-        </button>
-      </div>
-    </div>
+    <button id="btn-spin" type="button" class="spin-btn">SPIN!</button>
+
+    <button id="btn-fire" type="button" class="act-btn act-fire hud-customizable" data-hud-id="fire" data-hud-label="Fire" aria-label="Fire">
+      <span>FIRE</span>
+    </button>
+    <button id="btn-jump" type="button" class="act-btn act-jump hud-customizable" data-hud-id="jump" data-hud-label="Jump" aria-label="Jump">
+      <span>JUMP</span>
+    </button>
+    <button id="btn-reload" type="button" class="act-btn act-reload hud-customizable" data-hud-id="reload" data-hud-label="Reload" aria-label="Reload">
+      <div id="reload-ring" class="reload-ring"></div>
+      <span>RELOAD</span>
+    </button>
+    <button id="btn-crouch" type="button" class="act-btn act-crouch hud-customizable" data-hud-id="crouch" data-hud-label="Crouch" aria-label="Crouch">
+      <span>CROUCH</span>
+    </button>
+    <button id="btn-punch" type="button" class="act-btn act-punch hud-customizable" data-hud-id="punch" data-hud-label="Punch" aria-label="Punch">
+      <span>PUNCH</span>
+    </button>
+    <button id="btn-scope" type="button" class="act-btn act-scope hud-customizable" data-hud-id="scope" data-hud-label="Scope" aria-label="Scope">
+      <span>SCOPE</span>
+    </button>
+    <button id="btn-scope-zoom" type="button" class="scope-zoom-pill hidden" aria-label="Switch Scope Zoom">2x</button>
   </div>
 
-  <!-- Toast / Level Up / Screenshot Notification -->
+  <!-- Toast / Round Winner Banner -->
   <div id="center-toast" class="center-toast hidden"></div>
 
-  <!-- Player Eliminated / Respawn Overlay -->
-  <div id="respawn-overlay" class="respawn-overlay hidden">
-    <div class="respawn-card">
-      <div class="respawn-title">KNOCKED OUT!</div>
-      <div id="respawn-by" class="respawn-by">Eliminated by Bot_Ali</div>
-      <div id="respawn-timer" class="respawn-timer">Respawning in 3...</div>
+  <!-- Intermediate Round Result Banner/Card -->
+  <div id="round-result-overlay" class="round-result-overlay hidden">
+    <div class="result-card">
+      <div id="result-round-badge" class="reg-badge" style="align-self:center;">ROUND 1 / 15 COMPLETE</div>
+      <div id="result-title" class="result-title">ROUND WON!</div>
+      <div id="result-sub" class="result-sub">Hunter: Rumais</div>
+      <div class="result-stats-grid">
+        <div class="res-box"><span class="res-k">Round Kills</span><span id="res-kills" class="res-v">0</span></div>
+        <div class="res-box"><span class="res-k">EXP Gained</span><span id="res-exp" class="res-v">+20 EXP</span></div>
+        <div class="res-box"><span class="res-k">Coins Earned</span><span id="res-coins" class="res-v">+40</span></div>
+      </div>
+      <div id="result-survivors" class="result-survivors">Survivors: Player, Adan, Hassan</div>
+      <div id="result-next" class="result-next">Next round starting soon...</div>
+      <div class="result-actions">
+        <button id="btn-result-next" type="button" class="primary-btn">Next Round</button>
+        <button id="btn-result-lobby" type="button" class="secondary-btn">Return to Lobby</button>
+      </div>
     </div>
   </div>
 
-  <!-- Weapon Stats Modal -->
-  <div id="modal-weapons" class="modal hidden">
+  <!-- Final Match Results Screen (After all 15 or 10 rounds) -->
+  <div id="match-result-overlay" class="round-result-overlay hidden">
+    <div class="result-card final">
+      <div class="reg-badge" style="align-self:center;">MATCH COMPLETE</div>
+      <div id="final-title" class="result-title">VICTORY!</div>
+      <div id="final-sub" class="result-sub">Bottle Arena • 15 Rounds Finished</div>
+      <div class="result-stats-grid four">
+        <div class="res-box"><span class="res-k">Rounds Won</span><span id="final-wins" class="res-v">0/15</span></div>
+        <div class="res-box"><span class="res-k">Total Kills</span><span id="final-kills" class="res-v">0</span></div>
+        <div class="res-box"><span class="res-k">Headshots</span><span id="final-headshots" class="res-v">0</span></div>
+        <div class="res-box"><span class="res-k">Rewards</span><span id="final-rewards" class="res-v">+0 EXP</span></div>
+      </div>
+      <div id="final-mvp" class="result-survivors">Match Coins Earned: +0</div>
+      <div class="result-actions">
+        <button id="btn-final-play-again" type="button" class="start-match-btn compact">PLAY AGAIN</button>
+        <button id="btn-final-lobby" type="button" class="secondary-btn">RETURN TO LOBBY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Eliminated / Spectate Overlay -->
+  <div id="respawn-overlay" class="respawn-overlay hidden">
+    <div class="respawn-card">
+      <div class="respawn-title">ELIMINATED!</div>
+      <div id="respawn-by" class="respawn-by">Eliminated by Rumais</div>
+      <div id="respawn-timer" class="respawn-timer">Waiting for round to finish...</div>
+      <button id="btn-elim-lobby" type="button" class="secondary-btn small" style="margin-top: 10px;">Return to Lobby</button>
+    </div>
+  </div>
+
+  <!-- First-Time Offline Player Registration Screen -->
+  <div id="registration-overlay" class="registration-overlay hidden">
+    <div class="reg-card">
+      <div class="reg-badge">OFFLINE BATTLE ARENA</div>
+      <h1 id="reg-title" class="reg-title">PLAYER REGISTRATION</h1>
+      <p class="reg-sub">Create your local profile to enter the Spin The Bottle Arena</p>
+
+      <div class="reg-field">
+        <label for="reg-name">Player Name</label>
+        <input id="reg-name" type="text" maxlength="16" placeholder="e.g. Ali, Sara, Sniper" autocomplete="off" />
+      </div>
+
+      <div class="reg-field">
+        <label for="reg-age">Age</label>
+        <input id="reg-age" type="number" min="5" max="120" inputmode="numeric" placeholder="Enter your age" />
+      </div>
+
+      <div class="reg-field">
+        <label>Gender</label>
+        <div id="reg-gender-group" class="gender-group">
+          <button type="button" class="gender-chip" data-gender="Male">Male</button>
+          <button type="button" class="gender-chip" data-gender="Female">Female</button>
+          <button type="button" class="gender-chip" data-gender="Other">Other</button>
+          <button type="button" class="gender-chip" data-gender="Prefer not to say">Prefer not to say</button>
+        </div>
+      </div>
+
+      <div id="reg-error" class="reg-error hidden"></div>
+
+      <div class="reg-actions">
+        <button id="btn-reg-cancel" type="button" class="secondary-btn hidden">Cancel</button>
+        <button id="btn-reg-submit" type="button" class="start-match-btn compact">SAVE &amp; ENTER LOBBY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gun Skins Modal with Live 3D Rotating Preview -->
+  <div id="modal-skins" class="modal hidden">
     <div class="modal-card wide">
       <div class="modal-header">
-        <h2>WEAPON ARSENAL &amp; STATS</h2>
-        <button class="close-btn" data-close="modal-weapons">✕</button>
+        <div class="modal-title-group">
+          <button type="button" class="back-lobby-btn" data-close="modal-skins">← Back</button>
+          <h2>GUN SKINS</h2>
+        </div>
+        <div class="skins-header-right">
+          <div class="coins-pill"><span class="coin-dot"></span><span id="skins-coins-text">0</span></div>
+          <button type="button" class="close-btn" data-close="modal-skins">✕</button>
+        </div>
       </div>
-      <div id="weapon-stats-grid" class="weapon-stats-grid"></div>
+      <div class="skins-layout">
+        <div class="skin-preview-box">
+          <canvas id="skin-preview-canvas" width="240" height="170"></canvas>
+          <div id="skin-preview-label" class="skin-preview-label">AR-1 • Default</div>
+          <div id="skin-preview-fx" class="skin-preview-fx">Hit Effect: Classic Sparks</div>
+        </div>
+        <div class="skin-controls-col">
+          <div id="skin-weapon-tabs" class="skin-weapon-tabs"></div>
+          <div id="skin-cards-grid" class="skin-cards-grid"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -144,34 +457,87 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2>ARENA SCOREBOARD</h2>
-        <button class="close-btn" data-close="modal-scoreboard">✕</button>
+        <button type="button" class="close-btn" data-close="modal-scoreboard">✕</button>
       </div>
       <div class="score-meta">
-        <span id="score-player-count">Players: 6/8</span>
-        <span id="score-round-count">Round #1</span>
+        <span id="score-player-count">Players: 6/6</span>
+        <span id="score-round-count">Round 1/15</span>
       </div>
       <div id="scoreboard-list" class="scoreboard-list"></div>
     </div>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- Professional Game Settings Screen -->
   <div id="modal-settings" class="modal hidden">
-    <div class="modal-card">
+    <div class="modal-card wide">
       <div class="modal-header">
-        <h2>ARENA SETTINGS</h2>
-        <button class="close-btn" data-close="modal-settings">✕</button>
+        <div class="modal-title-group">
+          <button type="button" class="back-lobby-btn" data-close="modal-settings">← Back</button>
+          <h2>GAME SETTINGS</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="modal-settings">✕</button>
       </div>
       <div class="settings-body">
+        <div class="settings-section-title">SENSITIVITY SETTINGS (1 – 200)</div>
         <label class="setting-row">
-          <span>Aim Sensitivity</span>
-          <input id="set-sensitivity" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+          <span>Camera Sensitivity <small id="val-sens-camera">100</small></span>
+          <input id="set-sens-camera" type="range" min="1" max="200" step="1" value="100" />
         </label>
         <label class="setting-row">
-          <span>SFX Volume</span>
+          <span>Aiming Sensitivity <small id="val-sens-aim">80</small></span>
+          <input id="set-sens-aim" type="range" min="1" max="200" step="1" value="80" />
+        </label>
+        <label class="setting-row">
+          <span>Scope Sensitivity <small id="val-sens-scope">55</small></span>
+          <input id="set-sens-scope" type="range" min="1" max="200" step="1" value="55" />
+        </label>
+        <label class="setting-row">
+          <span>Gyroscope Sensitivity <small id="val-sens-gyro">100</small></span>
+          <input id="set-sens-gyro" type="range" min="1" max="200" step="1" value="100" />
+        </label>
+
+        <div class="settings-section-title">SCOPE &amp; GYROSCOPE CONTROLS</div>
+        <label class="setting-row">
+          <span>Scope ON / OFF</span>
+          <input id="set-scope-enabled" type="checkbox" checked />
+        </label>
+        <label class="setting-row">
+          <span>Default Scope Zoom</span>
+          <select id="set-scope-zoom">
+            <option value="1">1x Red Dot</option>
+            <option value="2" selected>2x Tactical</option>
+            <option value="4">4x Optic</option>
+            <option value="6">6x Long Range</option>
+            <option value="8">8x Marksman</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span>Gyroscope ON / OFF</span>
+          <input id="set-gyro-enabled" type="checkbox" />
+        </label>
+        <div id="gyro-status-msg" class="gyro-status-msg">Checking device gyroscope sensor...</div>
+        <div class="setting-row">
+          <span>Sensor Calibration</span>
+          <button id="btn-calibrate-gyro" type="button" class="mini-stats-btn gold">Calibrate Gyroscope</button>
+        </div>
+
+        <div class="settings-section-title">AI BOT DIFFICULTY</div>
+        <div class="setting-row diff-row">
+          <span>Difficulty Level</span>
+          <div id="bot-diff-group" class="bot-diff-group">
+            <button type="button" class="diff-btn active" data-diff="normal">NORMAL</button>
+            <button type="button" class="diff-btn" data-diff="hard">HARD</button>
+            <button type="button" class="diff-btn" data-diff="ultra">ULTRA</button>
+          </div>
+        </div>
+
+        <div class="settings-section-title">AUDIO, GRAPHICS &amp; CONTROLS</div>
+        <label class="setting-row">
+          <span>Sound Volume <small id="val-sfx-vol">80%</small></span>
           <input id="set-sfx" type="range" min="0" max="1" step="0.05" value="0.8" />
         </label>
         <label class="setting-row">
-          <span>Music Volume</span>
+          <span>Music Volume <small id="val-music-vol">45%</small></span>
           <input id="set-music" type="range" min="0" max="1" step="0.05" value="0.45" />
         </label>
         <label class="setting-row">
@@ -183,17 +549,42 @@
           </select>
         </label>
         <label class="setting-row">
+          <span>Aim Assist</span>
+          <input id="set-aimassist" type="checkbox" checked />
+        </label>
+        <label class="setting-row">
           <span>Auto-Spin Next Round</span>
-          <input id="set-autospin" type="checkbox" />
+          <input id="set-autospin" type="checkbox" checked />
         </label>
         <div class="settings-actions">
-          <button id="btn-reset-save" class="danger-btn">Reset Level &amp; EXP</button>
+          <button id="btn-customize-layout" type="button" class="primary-btn">Customize HUD Layout</button>
+          <button id="btn-reset-save" type="button" class="danger-btn">Reset Save</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Portrait Warning (Web/Tablet fallback) -->
+  <!-- Custom HUD Layout Editor Overlay -->
+  <div id="layout-editor-overlay" class="layout-editor-overlay hidden">
+    <div id="layout-toolbar" class="layout-toolbar">
+      <div class="layout-title">CUSTOMIZE HUD: <span id="layout-selected-name">Tap a button</span></div>
+      <div class="layout-sliders">
+        <label>Size <input id="layout-size" type="range" min="0.65" max="1.55" step="0.05" value="1" /></label>
+        <label>Opacity <input id="layout-opacity" type="range" min="0.25" max="1" step="0.05" value="1" /></label>
+      </div>
+      <div class="layout-btns">
+        <button id="layout-preview-btn" type="button" class="mini-stats-btn">Preview</button>
+        <button id="layout-reset-btn" type="button" class="mini-stats-btn">Reset to Default</button>
+        <button id="layout-save-btn" type="button" class="primary-btn small">Save</button>
+        <button id="layout-cancel-btn" type="button" class="danger-btn small">Cancel</button>
+      </div>
+    </div>
+    <div id="layout-preview-banner" class="layout-preview-banner hidden">
+      <span>PREVIEW MODE — Tap anywhere to return</span>
+    </div>
+  </div>
+
+  <!-- Portrait Guard -->
   <div id="portrait-guard" class="portrait-guard">
     <div class="portrait-box">
       <div class="rotate-icon">📱↻</div>
